@@ -452,12 +452,32 @@ function decodeImage(img) {
   var canvas = document.createElement('canvas');
   var ctx = canvas.getContext('2d');
 
-  function tryScan(w, h, sx, sy, sw, sh) {
+  function fitBox(sw, sh, maxDim) {
+    var w = sw, h = sh;
+    if (w > maxDim || h > maxDim) {
+      if (w >= h) { h = Math.max(1, Math.round(h * maxDim / w)); w = maxDim; }
+      else { w = Math.max(1, Math.round(w * maxDim / h)); h = maxDim; }
+    }
+    return [w, h];
+  }
+
+  function tryScan(sx, sy, sw, sh, maxDim, boostContrast) {
+    var dims = fitBox(sw, sh, maxDim);
+    var w = dims[0], h = dims[1];
     canvas.width = w; canvas.height = h;
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
     try {
-      var data = ctx.getImageData(0, 0, w, h);
-      var res = window.jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
+      var imgData = ctx.getImageData(0, 0, w, h);
+      var d = imgData.data;
+      if (boostContrast) {
+        for (var i = 0; i < d.length; i += 4) {
+          var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          var c = (lum - 128) * 1.8 + 128;
+          if (c < 0) c = 0; else if (c > 255) c = 255;
+          d[i] = d[i + 1] = d[i + 2] = c;
+        }
+      }
+      var res = window.jsQR(d, w, h, { inversionAttempts: "attemptBoth" });
       if (res && res.data) return res.data;
     } catch (e) {}
     return null;
@@ -467,41 +487,26 @@ function decodeImage(img) {
   var ih = img.naturalHeight || img.height;
   if (!iw || !ih) return null;
 
-  // Passe 1 : Image globale redimensionnee (max 1000px)
-  var maxDim = 1000;
-  var w1 = iw, h1 = ih;
-  if (w1 > maxDim || h1 > maxDim) {
-    if (w1 > h1) { h1 = Math.round(h1 * maxDim / w1); w1 = maxDim; }
-    else { w1 = Math.round(w1 * maxDim / h1); h1 = maxDim; }
-  }
-  var res = tryScan(w1, h1, 0, 0, iw, ih);
+  // Passe 1 : Image globale nette (max 1400px, ratio conserve)
+  var res = tryScan(0, 0, iw, ih, 1400, false);
   if (res) return res;
 
-  // Passe 2 : Crop central a 60%
-  if (iw > 300 && ih > 300) {
-    var cw = Math.round(iw * 0.6);
-    var ch = Math.round(ih * 0.6);
-    var sx = Math.round((iw - cw) / 2);
-    var sy = Math.round((ih - ch) / 2);
-    res = tryScan(Math.min(cw, 800), Math.min(ch, 800), sx, sy, cw, ch);
-    if (res) return res;
-  }
+  // Passe 2 : Crop central 60% (ratio conserve)
+  var cw = Math.round(iw * 0.6), ch = Math.round(ih * 0.6);
+  res = tryScan(Math.round((iw - cw) / 2), Math.round((ih - ch) / 2), cw, ch, 1000, false);
+  if (res) return res;
 
-  // Passe 3 : Crop central resserre a 35% (pour QR codes petits ou eloignes)
-  if (iw > 400 && ih > 400) {
-    var cw3 = Math.round(iw * 0.35);
-    var ch3 = Math.round(ih * 0.35);
-    var sx3 = Math.round((iw - cw3) / 2);
-    var sy3 = Math.round((ih - ch3) / 2);
-    res = tryScan(Math.min(cw3, 600), Math.min(ch3, 600), sx3, sy3, cw3, ch3);
-    if (res) return res;
-  }
+  // Passe 3 : Moitie gauche (emplacement du QR sur les cartes Zinbconnect)
+  res = tryScan(0, 0, Math.round(iw * 0.6), ih, 1000, false);
+  if (res) return res;
 
-  // Passe 4 : Pleine resolution si image < 1600px
-  if (iw <= 1600 && ih <= 1600 && (iw !== w1 || ih !== h1)) {
-    res = tryScan(iw, ih, 0, 0, iw, ih);
-    if (res) return res;
-  }
+  // Passe 4 : Moitie haute (si telephone tenu en portrait)
+  res = tryScan(0, 0, iw, Math.round(ih * 0.6), 1000, false);
+  if (res) return res;
+
+  // Passe 5 : Image globale avec fort contraste (eclairage faible ou papier clair)
+  res = tryScan(0, 0, iw, ih, 1200, true);
+  if (res) return res;
 
   return null;
 }
