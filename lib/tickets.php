@@ -435,7 +435,7 @@ function revoke_ticket(string $codeOrId, ?string $actor = null): bool
 function batch_tickets(int $batchId): array
 {
     $stmt = db()->prepare(
-        'SELECT t.*, s.name AS plan_name, s.duration_days, s.duration_minutes
+        'SELECT t.*, s.name AS plan_name, s.duration_days, s.duration_minutes, s.hotspot_profile
          FROM tickets t LEFT JOIN subscriptions s ON s.id = t.subscription_id
          WHERE t.batch_id = ? ORDER BY t.id ASC'
     );
@@ -679,7 +679,9 @@ function import_usage_csv(string $csvContent, ?string $actor = null): array
     $now = date('Y-m-d H:i:s');
 
     $findTicket = $db->prepare('SELECT t.*, s.duration_minutes, s.duration_days, s.name as plan_name FROM tickets t LEFT JOIN subscriptions s ON s.id = t.subscription_id WHERE t.code_hash = ? LIMIT 1');
-    $updTicket = $db->prepare('UPDATE tickets SET bytes_used = ?, status = CASE WHEN ? THEN ? ELSE status END, last_sync_at = ? WHERE id = ?');
+    $updTicket = $db->prepare('UPDATE tickets SET bytes_used = ?, status = CASE WHEN ? THEN ? ELSE status END, activated_at = COALESCE(activated_at, ?), expires_at = COALESCE(expires_at, ?), last_sync_at = ? WHERE id = ?');
+    $findTx = $db->prepare('SELECT 1 FROM transactions WHERE access_code = ? LIMIT 1');
+    $insTx = $db->prepare('INSERT INTO transactions (reseller_id, subscription_id, buyer_contact, access_code, amount, commission, created_at) VALUES (NULL, ?, NULL, ?, ?, 0, ?)');
 
     foreach ($lines as $line) {
         $line = trim($line);
@@ -753,12 +755,25 @@ function import_usage_csv(string $csvContent, ?string $actor = null): array
         if ($limit !== null && $newBytes >= $limit) {
             $newStatus = 'used';
             $statusChanged = true;
-        } elseif ($uptimeSec > 0 && ($ticket['status'] === 'available' || $ticket['status'] === 'sold')) {
+        } elseif (($uptimeSec > 0 || $newBytes > 0) && ($ticket['status'] === 'available' || $ticket['status'] === 'sold')) {
             $newStatus = 'active';
             $statusChanged = true;
         }
 
-        $updTicket->execute([$newBytes, $statusChanged ? 1 : 0, $newStatus, $now, $ticket['id']]);
+        $actAt = $ticket['activated_at'] ?: null;
+        $expAt = $ticket['expires_at'] ?: null;
+        if (($uptimeSec > 0 || $newBytes > 0 || $newStatus !== 'available') && $actAt === null) {
+            $actAt = $now;
+            $expAt = date('Y-m-d H:i:s', time() + plan_duration_seconds($ticket));
+        }
+
+        $updTicket->execute([$newBytes, $statusChanged ? 1 : 0, $newStatus, $actAt, $expAt, $now, $ticket['id']]);
+        if (($uptimeSec > 0 || $newBytes > 0) && $ticket['status'] === 'available' && (float)($ticket['price'] ?? 0) > 0.0) {
+            $findTx->execute([$codeRaw]);
+            if (!$findTx->fetchColumn()) {
+                $insTx->execute([(int)$ticket['subscription_id'], $codeRaw, (int)round((float)$ticket['price']), $now]);
+            }
+        }
         $updated++;
     }
 

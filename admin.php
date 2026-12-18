@@ -232,9 +232,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $limitMb = (int)($input['data_limit_mb'] ?? 0);
             $limit = $limitMb > 0 ? $limitMb * 1024 * 1024 : null;
+            $profile = in_array((string)($input['hotspot_profile'] ?? ''), ['code-usable', 'vip-pro'], true)
+                ? (string)$input['hotspot_profile']
+                : ($plan['hotspot_profile'] ?? 'code-usable');
 
-            db()->prepare('UPDATE subscriptions SET rate = ?, duration_minutes = ?, duration_days = ?, data_limit_bytes = ? WHERE id = ?')
-                ->execute([$rate, $minutes ?: null, $days ?: null, $limit, $id]);
+            db()->prepare('UPDATE subscriptions SET rate = ?, duration_minutes = ?, duration_days = ?, data_limit_bytes = ?, hotspot_profile = ? WHERE id = ?')
+                ->execute([$rate, $minutes ?: null, $days ?: null, $limit, $profile, $id]);
 
             $updated = plan_by_id($id);
             audit('plan_updated', $actor, 'forfait=' . ($updated ? plan_label($updated) : $id) . ' plafond=' . ($limit ? format_bytes($limit) : 'illimité'));
@@ -762,8 +765,8 @@ nav button:hover{background:rgba(255,255,255,.22)}
   <section id="tab-settings">
     <h2>Forfaits et plafonds de données</h2>
     <div class="card scroll">
-      <table><thead><tr><th>Forfait</th><th>Prix (FC)</th><th>Durée</th><th>Plafond (Mo)</th><th></th></tr></thead><tbody id="plans-body"></tbody></table>
-      <p class="muted">Plafond vide = illimité. Valeurs conseillées : 1 h = 100 Mo, 12 h = 300 Mo, 24 h = 500 Mo, 3 j = 1 024 Mo.</p>
+      <table><thead><tr><th>Forfait</th><th>Prix (FC)</th><th>Durée</th><th>Plafond (Mo)</th><th>Profil débit</th><th></th></tr></thead><tbody id="plans-body"></tbody></table>
+      <p class="muted">Plafond vide = illimité. Standard = 512k/2M (tickets publics). VIP / Pro = 3M/15M, 1 appareil (publiphones, éditions, secrétariats).</p>
       <div class="msg" id="plansMsg"></div>
     </div>
 
@@ -1110,7 +1113,8 @@ nav button:hover{background:rgba(255,255,255,.22)}
             rate: tr.querySelector('.p-rate').value,
             duration_minutes: tr.querySelector('.p-min').value,
             duration_days: tr.querySelector('.p-days').value,
-            data_limit_mb: tr.querySelector('.p-limit').value
+            data_limit_mb: tr.querySelector('.p-limit').value,
+            hotspot_profile: tr.querySelector('.p-profile').value
           });
           if (r.success) {
             showMsg($('plansMsg'), 'Forfait enregistré : ' + (r.label || '') + '. Le portail et les tickets affichent déjà ce prix.', true);
@@ -1132,6 +1136,7 @@ nav button:hover{background:rgba(255,255,255,.22)}
     $('plans-body').innerHTML = d.plans.map(function (p) {
       var mins = Number(p.duration_minutes || 0), days = Number(p.duration_days || 0);
       var limitMb = p.data_limit_bytes ? Math.round(Number(p.data_limit_bytes) / 1048576) : '';
+      var prof = p.hotspot_profile || 'code-usable';
       return '<tr data-id="' + p.id + '">' +
         '<td class="p-name">' + esc(p.title) + '</td>' +
         '<td><input class="p-rate" type="number" min="0" step="100" value="' + p.rate + '" style="width:90px"></td>' +
@@ -1139,6 +1144,10 @@ nav button:hover{background:rgba(255,255,255,.22)}
           '<input class="p-min" type="number" min="0" value="' + mins + '" style="width:64px" title="minutes">min ' +
           '<input class="p-days" type="number" min="0" value="' + days + '" style="width:52px" title="jours">j</div></td>' +
         '<td><input class="p-limit" type="number" min="0" step="50" value="' + limitMb + '" style="width:80px" placeholder="∞"></td>' +
+        '<td><select class="p-profile" style="width:135px">' +
+          '<option value="code-usable"' + (prof === 'code-usable' ? ' selected' : '') + '>Standard (2M)</option>' +
+          '<option value="vip-pro"' + (prof === 'vip-pro' ? ' selected' : '') + '>VIP / Pro (15M)</option>' +
+        '</select></td>' +
         '<td><button class="ghost p-save" type="button">OK</button></td>' +
       '</tr>';
     }).join('');

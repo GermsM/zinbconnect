@@ -82,7 +82,10 @@ function routeros_hotspot_import(array $rows, string $batchRef): ?string
         if ($limit !== null && $limit !== '' && (int)$limit > 0) {
             $props .= ' limit-bytes-total=' . (int)$limit;
         }
-        $props .= ' profile=' . routeros_quote('code-usable');
+        $profile = in_array((string)($t['hotspot_profile'] ?? ''), ['code-usable', 'vip-pro'], true)
+            ? (string)$t['hotspot_profile']
+            : 'code-usable';
+        $props .= ' profile=' . routeros_quote($profile);
         $props .= ' comment=' . routeros_quote(routeros_user_comment($batchRef, $uptime));
 
         // on-error : réimporter le même lot n'échoue pas et n'écrase rien

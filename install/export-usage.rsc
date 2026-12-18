@@ -35,12 +35,25 @@
   :local uTime [/ip hotspot user get $i uptime]
   :local bIn   [/ip hotspot user get $i bytes-in]
   :local bOut  [/ip hotspot user get $i bytes-out]
-  :local bTot  ($bIn + $bOut)
   :local uCom  [/ip hotspot user get $i comment]
   
   :if ([:len $uTime] = 0) do={ :set $uTime "0s" }
   :if ([:len $bIn] = 0)   do={ :set $bIn 0 }
   :if ([:len $bOut] = 0)  do={ :set $bOut 0 }
+
+  # Inclure le trafic de la session active en cours (non encore flushe sur user)
+  :foreach a in=[/ip hotspot active find where user=$uName] do={
+    :local aIn  [/ip hotspot active get $a bytes-in]
+    :local aOut [/ip hotspot active get $a bytes-out]
+    :if ([:len $aIn] > 0)  do={ :set bIn ($bIn + $aIn) }
+    :if ([:len $aOut] > 0) do={ :set bOut ($bOut + $aOut) }
+    :if ($uTime = "0s") do={
+      :local aTime [/ip hotspot active get $a uptime]
+      :if ([:len $aTime] > 0) do={ :set uTime $aTime }
+    }
+  }
+
+  :local bTot  ($bIn + $bOut)
   :if ([:len $bTot] = 0)  do={ :set $bTot 0 }
 
   :local row ($uName . "," . $uTime . "," . $bIn . "," . $bOut . "," . $bTot . ",\"" . $uCom . "\"\r\n")

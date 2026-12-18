@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   duration_days INTEGER NULL,
   duration_minutes INTEGER NULL,
   data_limit_bytes INTEGER NULL,          -- plafond par ticket (NULL = illimité)
+  hotspot_profile TEXT NOT NULL DEFAULT 'code-usable',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
