@@ -232,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $limitMb = (int)($input['data_limit_mb'] ?? 0);
             $limit = $limitMb > 0 ? $limitMb * 1024 * 1024 : null;
-            $profile = in_array((string)($input['hotspot_profile'] ?? ''), ['code-usable', 'vip-pro'], true)
+            $profile = in_array((string)($input['hotspot_profile'] ?? ''), ['code-usable', 'vip-10m', 'vip-pro'], true)
                 ? (string)$input['hotspot_profile']
                 : ($plan['hotspot_profile'] ?? 'code-usable');
 
@@ -766,7 +766,7 @@ nav button:hover{background:rgba(255,255,255,.22)}
     <h2>Forfaits et plafonds de données</h2>
     <div class="card scroll">
       <table><thead><tr><th>Forfait</th><th>Prix (FC)</th><th>Durée</th><th>Plafond (Mo)</th><th>Profil débit</th><th></th></tr></thead><tbody id="plans-body"></tbody></table>
-      <p class="muted">Plafond vide = illimité. Standard = 512k/2M (tickets publics). VIP / Pro = 3M/15M, 1 appareil (publiphones, éditions, secrétariats).</p>
+      <p class="muted">Plafond vide = illimité. Standard = 1M/4M (tickets publics). VIP 10M = 3M/10M. VIP / Pro = 3M/15M (publiphones, éditions, secrétariats).</p>
       <div class="msg" id="plansMsg"></div>
     </div>
 
@@ -1145,7 +1145,8 @@ nav button:hover{background:rgba(255,255,255,.22)}
           '<input class="p-days" type="number" min="0" value="' + days + '" style="width:52px" title="jours">j</div></td>' +
         '<td><input class="p-limit" type="number" min="0" step="50" value="' + limitMb + '" style="width:80px" placeholder="∞"></td>' +
         '<td><select class="p-profile" style="width:135px">' +
-          '<option value="code-usable"' + (prof === 'code-usable' ? ' selected' : '') + '>Standard (2M)</option>' +
+          '<option value="code-usable"' + (prof === 'code-usable' ? ' selected' : '') + '>Standard (4M)</option>' +
+          '<option value="vip-10m"' + (prof === 'vip-10m' ? ' selected' : '') + '>VIP 10M (10M)</option>' +
           '<option value="vip-pro"' + (prof === 'vip-pro' ? ' selected' : '') + '>VIP / Pro (15M)</option>' +
         '</select></td>' +
         '<td><button class="ghost p-save" type="button">OK</button></td>' +

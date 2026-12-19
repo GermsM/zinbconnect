@@ -82,7 +82,7 @@ function routeros_hotspot_import(array $rows, string $batchRef): ?string
         if ($limit !== null && $limit !== '' && (int)$limit > 0) {
             $props .= ' limit-bytes-total=' . (int)$limit;
         }
-        $profile = in_array((string)($t['hotspot_profile'] ?? ''), ['code-usable', 'vip-pro'], true)
+        $profile = in_array((string)($t['hotspot_profile'] ?? ''), ['code-usable', 'vip-10m', 'vip-pro'], true)
             ? (string)$t['hotspot_profile']
             : 'code-usable';
         $props .= ' profile=' . routeros_quote($profile);
