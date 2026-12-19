@@ -228,33 +228,42 @@ details li { margin-bottom: 7px; }
 
     <section class="card">
       <h2>Forfaits</h2>
-      <div class="plan">
-        <div>
-          <strong>1 000 FC</strong>
-          <em>1 heure de connexion</em>
-        </div>
-        <span class="tag">Illimite</span>
-      </div>
+      <div id="plansList">
       <div class="plan">
         <div>
           <strong>1 500 FC</strong>
+          <em>1 heure de connexion</em>
+        </div>
+        <span class="tag">1 500 Mo</span>
+      </div>
+      <div class="plan">
+        <div>
+          <strong>2 000 FC</strong>
           <em>12 heures de connexion</em>
         </div>
-        <span class="tag">Illimite</span>
+        <span class="tag">3 500 Mo</span>
       </div>
       <div class="plan">
         <div>
-          <strong>2 500 FC</strong>
+          <strong>3 500 FC</strong>
           <em>24 heures de connexion</em>
         </div>
-        <span class="tag">Illimite</span>
+        <span class="tag">5 000 Mo</span>
       </div>
       <div class="plan">
         <div>
-          <strong>5 000 FC</strong>
+          <strong>7 000 FC</strong>
           <em>3 jours de connexion</em>
         </div>
+        <span class="tag">8 000 Mo</span>
+      </div>
+      <div class="plan">
+        <div>
+          <strong>30 000 FC</strong>
+          <em>7 jours (Pro / VIP 15M)</em>
+        </div>
         <span class="tag">Illimite</span>
+      </div>
       </div>
       <div style="margin-top:12px;padding:10px 12px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;font-size:13.5px;color:#4c1d95;text-align:center">
         <strong>Ou acheter un ticket ?</strong> A la boutique <strong>chez Lugano</strong> ou chez nos revendeurs agrees a Kitutu.
@@ -265,7 +274,7 @@ details li { margin-bottom: 7px; }
       <summary>Aide et questions frequentes</summary>
       <ul>
         <li><strong>Ou acheter un code ?</strong> A la boutique <strong>chez Lugano</strong> ou chez un revendeur agree a Kitutu, en especes (FC).</li>
-        <li><strong>Combien de temps ?</strong> Votre forfait est illimite pendant toute sa duree : pas de compteur de donnees.</li>
+        <li><strong>Validite et donnees :</strong> Votre forfait expire quand sa duree ou son volume (Mo) est atteint.</li>
         <li><strong>Le temps commence quand ?</strong> A la premiere utilisation du code, pas a l'achat.</li>
         <li><strong>J'ai perdu ma connexion ?</strong> Reentrez le meme code : il reprend le temps restant.</li>
         <li><strong>Le code ne passe pas ?</strong> Verifiez les caracteres : il n'y a jamais de <b>0</b>, <b>O</b>, <b>1</b>, <b>I</b> ni <b>l</b>.</li>
@@ -674,6 +683,29 @@ if (preCode) {
     setTimeout(function () { go(); }, 200);
   }
 }
+
+// Synchronisation auto des tarifs depuis le serveur admin Azure
+(function syncPlansFromAdmin() {
+  var el = document.getElementById('plansList');
+  if (!el || typeof fetch !== 'function') return;
+  function fmtNum(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  fetch('http://20.164.1.221/plans_public.php', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.ok || !d.plans || !d.plans.length) return;
+      el.innerHTML = d.plans.map(function (p) {
+        var tag = p.data_limit_mb ? (fmtNum(p.data_limit_mb) + ' Mo') : 'Illimite';
+        var sub = escHtml(p.title) + (p.hotspot_profile === 'vip-pro' ? ' (Pro / VIP)' : ' de connexion');
+        return '<div class="plan"><div><strong>' + fmtNum(p.rate) + ' FC</strong><em>' + sub + '</em></div><span class="tag">' + tag + '</span></div>';
+      }).join('');
+    })
+    .catch(function () {});
+})();
 </script>
 </body>
 </html>

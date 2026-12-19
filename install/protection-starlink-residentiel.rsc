@@ -24,4 +24,4 @@ set allow-remote-requests=yes cache-size=4096KiB
 add chain=forward action=drop protocol=tcp dst-port=25 in-interface=lan comment="Anti-spam SMTP port 25 (protection Starlink)"
 add chain=forward action=drop protocol=tcp dst-port=6881-6889 in-interface=lan comment="Blocage ports P2P/Torrent TCP (protection DMCA Starlink)"
 add chain=forward action=drop protocol=udp dst-port=6881-6889 in-interface=lan comment="Blocage ports P2P/Torrent UDP (protection DMCA Starlink)"
-add chain=forward action=drop protocol=tcp connection-state=new connection-limit=50,32 in-interface=lan comment="Limite 50 connexions TCP par client (protection CGNAT Starlink 1200)"
+add chain=forward action=drop protocol=tcp connection-state=new connection-limit=150,32 in-interface=lan comment="Limite 150 connexions TCP par client (protection CGNAT Starlink 1200)"
