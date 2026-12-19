@@ -262,7 +262,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'portal_url'          => mb_substr(trim((string)($input['portal_url'] ?? '')), 0, 200),
                 'reseller_commission' => (string)max(0, min(90, (int)($input['reseller_commission'] ?? 25))),
                 'low_stock_threshold' => (string)max(1, min(500, (int)($input['low_stock_threshold'] ?? 20))),
-                'starlink_quota_bytes'=> (string)max(1, (int)($input['starlink_quota_gb'] ?? 500)) * 1024 * 1024 * 1024,
+                'starlink_quota_bytes'=> (string)(max(1, (int)($input['starlink_quota_gb'] ?? 500)) * 1024 * 1024 * 1024),
             ];
             foreach ($map as $k => $v) {
                 setting_set($k, $v);

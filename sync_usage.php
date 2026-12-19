@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/security.php';
 require_once __DIR__ . '/lib/tickets.php';
+require_once __DIR__ . '/lib/routeros.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
